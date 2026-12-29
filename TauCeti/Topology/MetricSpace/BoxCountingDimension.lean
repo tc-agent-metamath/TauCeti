@@ -100,6 +100,16 @@ noncomputable def lowerBoxDim (A : Set X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
     (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)
 
+/-- Unfolding lemma for `upperBoxDim`. -/
+theorem upperBoxDim_def (A : Set X) :
+    upperBoxDim A = ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
+
+/-- Unfolding lemma for `lowerBoxDim`. -/
+theorem lowerBoxDim_def (A : Set X) :
+    lowerBoxDim A = ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
+
 /-- An exponent at which the covering numbers are eventually bounded bounds the upper box-counting
 dimension. -/
 theorem upperBoxDim_le_of_eventually {d : ℝ≥0}
