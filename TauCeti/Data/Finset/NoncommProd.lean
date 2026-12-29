@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Data.Finset.NoncommProd
 import Mathlib.GroupTheory.Submonoid.Centralizer
 
@@ -139,5 +140,65 @@ theorem noncommProd_inv [DivisionMonoid G] (s : Finset α) (f : α → G)
         (noncommProd_commute s f hc (f a)
           (fun b hb => comm.forall₂ (mem_cons_self _ _) (mem_cons_of_mem hb))).inv_inv.eq
       _ = _ := by rw [noncommProd_cons, mul_inv_rev]
+
+/-- Multiplying a commuting product on the right by one of its idempotent factors leaves it
+unchanged. -/
+theorem noncommProd_mul_of_mem_of_isIdempotentElem [Monoid G] {s : Finset α}
+    {a : α} (ha : a ∈ s) (f : α → G) (comm : (s : Set α).Pairwise fun x y => Commute (f x) (f y))
+    (hf : IsIdempotentElem (f a)) :
+    s.noncommProd f comm * f a = s.noncommProd f comm := by
+  classical
+  have hc' : ((s.erase a : Finset α) : Set α).Pairwise fun x y => Commute (f x) (f y) :=
+    comm.mono (by simp)
+  have h := noncommProd_erase_mul s ha f comm hc'
+  rw [← h, mul_assoc, hf.eq]
+
+/-- Multiplying a commuting product on the left by one of its idempotent factors leaves it
+unchanged. -/
+theorem mul_noncommProd_of_mem_of_isIdempotentElem [Monoid G] {s : Finset α}
+    {a : α} (ha : a ∈ s) (f : α → G) (comm : (s : Set α).Pairwise fun x y => Commute (f x) (f y))
+    (hf : IsIdempotentElem (f a)) :
+    f a * s.noncommProd f comm = s.noncommProd f comm := by
+  classical
+  have hc' : ((s.erase a : Finset α) : Set α).Pairwise fun x y => Commute (f x) (f y) :=
+    comm.mono (by simp)
+  have h := mul_noncommProd_erase s ha f comm hc'
+  rw [← h, ← mul_assoc, hf.eq]
+
+/-- A commuting product absorbs the subproduct over any subset whose factors are idempotent
+(right multiplication). -/
+theorem noncommProd_mul_noncommProd_of_subset_of_isIdempotentElem [Monoid G] {s t : Finset α}
+    (hst : s ⊆ t) (f : α → G) (comm : (t : Set α).Pairwise fun x y => Commute (f x) (f y))
+    (hf : ∀ a ∈ s, IsIdempotentElem (f a)) :
+    t.noncommProd f comm * s.noncommProd f (comm.mono (coe_subset.mpr hst)) =
+      t.noncommProd f comm := by
+  classical
+  induction s using Finset.cons_induction_on with
+  | empty => simp
+  | cons a s ha ih =>
+    have has : a ∈ t := hst (mem_cons_self a s)
+    have hst' : s ⊆ t := (subset_cons ha).trans hst
+    have hc_cons := comm.mono (coe_subset.mpr hst)
+    rw [noncommProd_cons _ _ _ _ hc_cons, ← mul_assoc,
+      noncommProd_mul_of_mem_of_isIdempotentElem has f comm (hf a (mem_cons_self a s)),
+      ih hst' (fun b hb => hf b (mem_cons_of_mem hb))]
+
+/-- A commuting product absorbs the subproduct over any subset whose factors are idempotent
+(left multiplication). -/
+theorem noncommProd_mul_noncommProd_of_subset_of_isIdempotentElem' [Monoid G] {s t : Finset α}
+    (hst : s ⊆ t) (f : α → G) (comm : (t : Set α).Pairwise fun x y => Commute (f x) (f y))
+    (hf : ∀ a ∈ s, IsIdempotentElem (f a)) :
+    s.noncommProd f (comm.mono (coe_subset.mpr hst)) * t.noncommProd f comm =
+      t.noncommProd f comm := by
+  classical
+  induction s using Finset.cons_induction_on with
+  | empty => simp
+  | cons a s ha ih =>
+    have has : a ∈ t := hst (mem_cons_self a s)
+    have hst' : s ⊆ t := (subset_cons ha).trans hst
+    have hc_cons := comm.mono (coe_subset.mpr hst)
+    rw [noncommProd_cons _ _ _ _ hc_cons, mul_assoc,
+      ih hst' (fun b hb => hf b (mem_cons_of_mem hb)),
+      mul_noncommProd_of_mem_of_isIdempotentElem has f comm (hf a (mem_cons_self a s))]
 
 end Finset

@@ -95,6 +95,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   nonzero eigenvalues, counted with multiplicity;
 * `Matrix.eigenvalues₀_conjStarAlgAut_diagonal` — the ordered eigenvalues of a unitary conjugate
   of a decreasing real diagonal are its diagonal entries;
+* `Matrix.IsHermitian.exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pairwise_commute`
+  and `Matrix.IsHermitian.exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute` —
+  commuting Hermitian matrices share an orthonormal eigenbasis with real eigenvalues;
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
@@ -429,26 +432,36 @@ namespace Matrix.IsHermitian
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι 𝕜}
 
 open Function Module.End in
+/-- A commuting family of Hermitian matrices shares an orthonormal eigenbasis with real
+eigenvalues. The index type of the family need not be finite. -/
+theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pairwise_commute
+    {α : Type*} {T : α → Matrix ι ι 𝕜} (hT : ∀ a, (T a).IsHermitian)
+    (hC : Pairwise (Commute on T)) :
+    ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (d : α → ι → ℝ),
+      ∀ a i, toEuclideanLin (T a) (e i) = (d a i : 𝕜) • e i := by
+  have hs (a : α) : (toEuclideanLin (T a)).IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (hT a)
+  have hc : Pairwise (Commute on fun a => toEuclideanLin (T a)) := fun a b hab =>
+    (hC hab).map (Matrix.toLpLinAlgEquiv 2)
+  obtain ⟨e, d, he⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      hs hc finrank_euclideanSpace.symm
+  have hre (a i) : ((RCLike.re (d a i) : ℝ) : 𝕜) = d a i :=
+    RCLike.conj_eq_iff_re.mp <| (hs a).conj_eigenvalue_eq_self <|
+      hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he a i), e.toBasis.ne_zero i⟩
+  exact ⟨e, fun a i => RCLike.re (d a i), fun a i => by rw [hre]; exact he a i⟩
+
+open Function in
 /-- Two commuting Hermitian matrices share an orthonormal eigenbasis with real eigenvalues. -/
 theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hAB : Commute A B) :
     ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (a b : ι → ℝ),
       (∀ i, toEuclideanLin A (e i) = (a i : 𝕜) • e i) ∧
       ∀ i, toEuclideanLin B (e i) = (b i : 𝕜) • e i := by
-  let T (k : Bool) : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
-    cond k (toEuclideanLin B) (toEuclideanLin A)
-  have hs (k : Bool) : (T k).IsSymmetric := by
-    cases k <;> exact isSymmetric_toEuclideanLin_iff.mpr (by assumption)
-  have hc : Pairwise (Commute on T) :=
-    pairwise_on_bool.mpr (hAB.symm.map (Matrix.toLpLinAlgEquiv 2))
-  obtain ⟨e, d, he⟩ :=
-    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
-      hs hc finrank_euclideanSpace.symm
-  have hre (k i) : ((RCLike.re (d k i) : ℝ) : 𝕜) = d k i :=
-    RCLike.conj_eq_iff_re.mp <| (hs k).conj_eigenvalue_eq_self <|
-      hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he k i), e.toBasis.ne_zero i⟩
-  exact ⟨e, fun i => RCLike.re (d false i), fun i => RCLike.re (d true i),
-    fun i => by rw [hre]; exact he false i, fun i => by rw [hre]; exact he true i⟩
+  obtain ⟨e, d, he⟩ := exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_pairwise_commute
+    (T := fun k : Bool => cond k B A)
+    (fun k => by cases k <;> assumption)
+    (pairwise_on_bool.mpr hAB.symm)
+  exact ⟨e, d false, d true, he false, he true⟩
 
 /-- If the kernel of `B` lies in the kernel of the Hermitian matrix `A`, then an eigenvector of `B`
 with eigenvalue zero is orthogonal to every eigenvector of `A` with nonzero eigenvalue: a nonzero

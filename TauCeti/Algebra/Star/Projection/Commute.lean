@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Data.Finset.NoncommProd
 
 /-!
 # Commuting star projections
@@ -21,6 +22,9 @@ element of the corner of `p` produces a factorization `a = star g * g` with `g` 
 
 In a star ring, a star projection `p` commutes with a self-adjoint `s` exactly when
 `(1 - p) * s * p = 0` (`IsStarProjection.mul_comm_iff_one_sub_mul_mul_eq_zero`).
+
+A finite product of pairwise commuting star projections is again a star projection
+(`IsStarProjection.noncommProd`).
 -/
 
 public section
@@ -71,5 +75,29 @@ theorem mul_comm_iff_one_sub_mul_mul_eq_zero (hp : IsStarProjection p) (hs : IsS
     rwa [sub_mul, sub_mul, one_mul, sub_eq_zero] at h
   exact (IsSelfAdjoint.commute_of_mul_eq_isSelfAdjoint s p _ hs hp.isSelfAdjoint
     (hs.conjugate_self hp.isSelfAdjoint) hsp).eq.symm
+
+end IsStarProjection
+
+namespace IsStarProjection
+
+/-- A finite product of pairwise commuting star projections is a star projection. -/
+theorem noncommProd {R α : Type*} [Monoid R] [StarMul R] {s : Finset α} {f : α → R}
+    (hf : ∀ a ∈ s, IsStarProjection (f a))
+    (comm : (s : Set α).Pairwise fun a b => Commute (f a) (f b)) :
+    IsStarProjection (s.noncommProd f comm) := by
+  induction s using Finset.cons_induction_on with
+  | empty =>
+    rw [Finset.noncommProd_empty]
+    exact .one R
+  | cons a s ha ih =>
+    rw [Finset.noncommProd_cons]
+    have hs : ∀ b ∈ s, IsStarProjection (f b) := fun b hb => hf b (Finset.mem_cons_of_mem hb)
+    have hc : (s : Set α).Pairwise fun x y => Commute (f x) (f y) := comm.mono (by simp)
+    have haP := hf a (Finset.mem_cons_self a s)
+    have hsP := ih hs hc
+    have hcomm := Finset.noncommProd_commute s f hc (f a) fun b hb =>
+      comm.forall₂ (Finset.mem_cons_self a s) (Finset.mem_cons_of_mem hb)
+    refine ⟨haP.isIdempotentElem.mul_of_commute hcomm hsP.isIdempotentElem, ?_⟩
+    rw [IsSelfAdjoint, star_mul, hsP.isSelfAdjoint.star_eq, haP.isSelfAdjoint.star_eq, hcomm.eq]
 
 end IsStarProjection
